@@ -18,7 +18,10 @@ export function chipText(sc) {
   const st = sc.status && sc.status !== "off" ? sc.status : "waiting";
   let text = WORDS[st] || st;
   if (st === "waiting" && sc.next_start) text = `Starts ${sc.next_start.slice(0, 5)}`;
-  if (st === "late" && sc.late_ms) text = `Late ${Math.round(Math.abs(sc.late_ms) / 1000)}s`;
+  if (st === "late" && sc.late_ms) {
+    const s = Math.round(Math.abs(sc.late_ms) / 1000);
+    text = sc.late_ms < 0 ? `Early ${s}s` : `Late ${s}s`;
+  }
   const ends = sc.ends ? `, ends ${sc.ends}` : "";
   const tip = st === "manual" ? "You took over. Press play to go back to the schedule" : `Schedule ${st}${ends}`;
   return { text, cls: st, tip };
