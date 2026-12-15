@@ -80,6 +80,13 @@ impl VideoDecoder {
         self.src.push_buffer(buffer).map(|_| ()).map_err(|e| format!("the decoder took no more: {e:?}"))
     }
 
+    /// Whether a push would go straight in rather than wait for the decoder.
+    /// A caller with a deadline checks this first: `push` blocks while the
+    /// queue is full, and a decoder that has stopped taking data never empties it.
+    pub fn has_room(&self) -> bool {
+        self.src.current_level_bytes() < self.src.max_bytes()
+    }
+
     pub fn end(&self) {
         let _ = self.src.end_of_stream();
     }

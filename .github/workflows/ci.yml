@@ -58,4 +58,4 @@ jobs:
       - name: Clippy
         run: cargo clippy --release --locked --workspace -- -D warnings
       - name: Panel tests
-        run: node --test tests/ui/schedule.test.mjs
+        run: node --test tests/ui/schedule.test.mjs tests/ui/thumbs.test.mjs

@@ -14,26 +14,32 @@ pub fn make(path: &Path, width: u32, canvas: (u32, u32)) -> Res<String> {
     let height = ((width as u64 * canvas.1 as u64 / canvas.0.max(1) as u64) as u32).max(2) & !1;
     let i420 = match sniff(path)? {
         Container::Picture => crate::media::still::load(path, (width, height), Fit::Fit)?,
-        Container::Mp4 | Container::Matroska => video_frame(path, (width, height))?,
+        // The hardware decoder can be busy with what is on air and the item
+        // after it; a low end GPU may then give nothing. One frame in
+        // software is cheap, and only happens once per file.
+        Container::Mp4 | Container::Matroska => video_frame(path, (width, height), false).or_else(|_| video_frame(path, (width, height), true))?,
         _ => return Ok(String::new()),
     };
     Ok(format!("data:image/jpeg;base64,{}", base64(&jpeg(&i420, width, height)?)))
 }
 
 /// One frame from about a second in, or a third of the way into a short clip.
-fn video_frame(path: &Path, size: (u32, u32)) -> Res<Vec<u8>> {
+fn video_frame(path: &Path, size: (u32, u32), software_only: bool) -> Res<Vec<u8>> {
     let mut demux = open_demux(path)?;
     let info = demux.info().clone();
     let track = info.video.as_ref().ok_or("it has no picture")?;
     let at = info.duration_ns.map_or(1_000_000_000, |d| (d / 3).min(1_000_000_000));
     demux.seek(at)?;
-    let decoder = VideoDecoder::new(track, false)?;
+    let decoder = VideoDecoder::new(track, software_only)?;
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut scaler = Scaler::new(size.0, size.1, Fit::Fit);
     let mut out = vec![0u8; (size.0 * size.1 * 3 / 2) as usize];
     let mut ended = false;
     while Instant::now() < deadline {
-        if !ended {
+        // Never wait inside `push`: a decoder that has stopped taking data
+        // would hold this thread, which also probes every file, for good.
+        let full = !decoder.has_room();
+        if !ended && !full {
             match demux.next()? {
                 Some(Packet::Video { pts, dts, key, data }) => decoder.push(pts, dts, key, data)?,
                 Some(Packet::Audio { .. }) => continue,
@@ -43,7 +49,7 @@ fn video_frame(path: &Path, size: (u32, u32)) -> Res<Vec<u8>> {
                 }
             }
         }
-        match decoder.pull(if ended { 200 } else { 0 }) {
+        match decoder.pull(if ended || full { 20 } else { 0 }) {
             Pulled::Frame(s) if frame::pts(&s).is_some_and(|p| p + 50_000_000 >= at) || ended => {
                 frame::draw(&s, &mut scaler, &mut out)?;
                 return Ok(out);
@@ -99,6 +105,96 @@ fn base64(data: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+    use std::sync::mpsc::channel;
+    use std::time::Duration;
+
+    /// A short 1080p H.264 clip made with GStreamer, larger than the 4 MB the
+    /// decoder's queue holds, or None where this
+    /// machine has no x264enc to make one with.
+    fn clip(name: &str, format: &str) -> Option<PathBuf> {
+        use gstreamer::prelude::*;
+        crate::gst_runtime::locate();
+        crate::gst_runtime::ready().ok()?;
+        for e in ["x264enc", "mp4mux", "h264parse", "videotestsrc"] {
+            gstreamer::ElementFactory::find(e)?;
+        }
+        let path = std::env::temp_dir().join(format!("playout-thumb-{}-{name}.mp4", std::process::id()));
+        let line = format!(
+            "videotestsrc pattern=snow num-buffers=90 ! video/x-raw,format={format},width=1920,height=1080,framerate=30/1 ! x264enc speed-preset=ultrafast bitrate=40000 key-int-max=30 ! h264parse ! mp4mux ! filesink location=\"{}\"",
+            path.display().to_string().replace('\\', "/")
+        );
+        let p = gstreamer::parse::launch(&line).ok()?;
+        p.set_state(gstreamer::State::Playing).ok()?;
+        let bus = p.bus()?;
+        let done = bus.timed_pop_filtered(gstreamer::ClockTime::from_seconds(60), &[gstreamer::MessageType::Eos, gstreamer::MessageType::Error]);
+        let _ = p.set_state(gstreamer::State::Null);
+        matches!(done.as_ref().map(|m| m.view()), Some(gstreamer::MessageView::Eos(_))).then_some(path)
+    }
+
+    /// make() on another thread, or None if it did not come back in time.
+    fn make_within(path: PathBuf, secs: u64) -> Option<Result<String, String>> {
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(super::make(&path, 240, (1920, 1080)));
+        });
+        rx.recv_timeout(Duration::from_secs(secs)).ok()
+    }
+
+    #[test]
+    fn an_ordinary_clip_gives_a_jpeg() {
+        let Some(path) = clip("i420", "I420") else { return eprintln!("skipped: no GStreamer x264enc here") };
+        let got = make_within(path.clone(), 20).expect("make() did not come back");
+        let _ = std::fs::remove_file(&path);
+        assert!(got.expect("no thumbnail").starts_with("data:image/jpeg;base64,/9j/"));
+    }
+
+    /// The thread that makes thumbnails also probes every file, so it must
+    /// never wait on a decoder. Here nobody takes the decoder's pictures, as
+    /// when a busy GPU stops giving any: the queue fills, and a push that
+    /// asks `has_room` first never blocks.
+    #[test]
+    fn a_decoder_nobody_drains_never_blocks_a_push_that_checks_for_room() {
+        use crate::media::video_gst::VideoDecoder;
+        use crate::media::{open_demux, Packet};
+        let Some(path) = clip("stall", "I420") else { return eprintln!("skipped: no GStreamer x264enc here") };
+        let (tx, rx) = channel();
+        let p = path.clone();
+        std::thread::spawn(move || {
+            let mut demux = open_demux(&p).expect("the clip opens");
+            let track = demux.info().video.clone().expect("the clip has a picture");
+            let decoder = VideoDecoder::new(&track, false).expect("a decoder starts");
+            let mut pushed = 0;
+            let full = loop {
+                if !decoder.has_room() {
+                    break true;
+                }
+                match demux.next().expect("the clip reads") {
+                    Some(Packet::Video { pts, dts, key, data }) => decoder.push(pts, dts, key, data).expect("the push goes in"),
+                    Some(_) => continue,
+                    None => break false,
+                }
+                pushed += 1;
+            };
+            let _ = tx.send((full, pushed));
+        });
+        let got = rx.recv_timeout(Duration::from_secs(20));
+        let _ = std::fs::remove_file(&path);
+        let (full, pushed) = got.expect("a push blocked on a decoder nobody drains");
+        assert!(full, "the queue never filled after {pushed} packets, so this proves nothing");
+    }
+
+    /// A user's thumbnails all stayed grey: one file the decoder would not
+    /// take left `push` waiting on a full queue for ever, and the one
+    /// thread that makes thumbnails and probes files never came back.
+    #[test]
+    fn a_clip_the_decoder_will_not_take_gives_up_in_time() {
+        let Some(path) = clip("y444", "Y444") else { return eprintln!("skipped: no GStreamer x264enc here") };
+        let got = make_within(path.clone(), 15);
+        let _ = std::fs::remove_file(&path);
+        assert!(got.is_some(), "make() was still waiting on the decoder after 15 seconds");
+    }
+
     #[test]
     fn base64_matches_the_rfc_examples() {
         assert_eq!(super::base64(b"f"), "Zg==");

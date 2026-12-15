@@ -3,7 +3,7 @@
 
 import { h, fmt } from "./util.js";
 import { icon, kindIcon } from "./icons.js";
-import { cached } from "./thumbs.js";
+import { cached, picKey } from "./thumbs.js";
 
 export function itemLength(it) {
   if (it.length_ms != null) return it.length_ms;
@@ -63,7 +63,7 @@ export class Row {
   picture() {
     if (!this.visible || !this.item) return;
     const it = this.item;
-    const sig = it.path + "|" + it.in_ms;
+    const sig = picKey(it);
     if (this.picSig === sig) return;
     this.picSig = sig;
     this.img.hidden = true;

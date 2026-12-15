@@ -61,7 +61,10 @@ impl Catalog {
                         known.probed += 1;
                     }
                     Job::Thumb(path, width) => {
-                        let t = crate::thumbs::make(&PathBuf::from(&path), width, canvas).unwrap_or_default();
+                        let t = crate::thumbs::make(&PathBuf::from(&path), width, canvas).unwrap_or_else(|e| {
+                            eprintln!("playout: no thumbnail for {path}: {e}");
+                            String::new()
+                        });
                         let mut known = k.lock().unwrap_or_else(|e| e.into_inner());
                         known.thumbs.insert((path, width), t);
                         known.made += 1;
