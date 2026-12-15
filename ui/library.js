@@ -6,6 +6,7 @@ import { h, fmt, debounce } from "./util.js";
 import { icon, kindIcon } from "./icons.js";
 import { openDialog } from "./dialog.js";
 import { errorToast } from "./toast.js";
+import { cachedPath } from "./thumbs.js";
 
 const PICTURE = /\.(png|jpe?g|bmp|gif|webp|tiff?)$/i;
 
@@ -18,6 +19,13 @@ function size(bytes) {
   if (bytes > 1e9) return (bytes / 1e9).toFixed(1) + " GB";
   if (bytes > 1e6) return Math.round(bytes / 1e6) + " MB";
   return Math.max(1, Math.round(bytes / 1e3)) + " KB";
+}
+
+// A picture the list has already made for this file, or the kind icon. The
+// library never asks for one: that would be a decode per row.
+function picture(m, kind) {
+  const uri = kind === "video" && cachedPath(m.path);
+  return uri ? h("img.po-libimg", { src: uri, alt: "" }) : kindIcon(kind);
 }
 
 export function openLibrary(client, model) {
@@ -39,7 +47,7 @@ export function openLibrary(client, model) {
     const box = h("input", { type: "checkbox", tabindex: "-1", "aria-hidden": "true" });
     const kind = kindOf(m);
     const li = h("li.po-libitem", { role: "option", tabindex: "0", "aria-selected": "false" }, [
-      box, kindIcon(kind),
+      box, picture(m, kind),
       h("div.po-rtext", {}, [
         h("div.po-rtitle", { text: m.name, title: m.path }),
         h("div.po-rmeta", { text: [m.video_codec, m.width ? `${m.width}x${m.height}` : null, m.audio_codec && !m.has_video ? m.audio_codec : null, size(m.size_bytes)].filter(Boolean).join(" · ") }),

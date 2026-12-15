@@ -8,6 +8,16 @@ const WIDTH = 240;
 
 const keyOf = (it) => `${it.path}|${it.in_ms || 0}`;
 export const cached = (it) => cache.get(keyOf(it)) || null;
+/** A picture already made for this file from its start, for the library. */
+export const cachedPath = (path) => cache.get(`${path}|0`) || null;
+
+/** Whether the plugin can make a picture for this item yet. An item still
+ * being probed has no kind; it becomes askable once the probe lands. */
+export const askable = (it) => !!it && !it.error && it.kind != null && it.kind !== "audio";
+
+/** What a picture box shows. It changes when the item becomes askable, so a
+ * box that met the item before its probe asks again after it. */
+export const picKey = (it) => `${keyOf(it)}|${askable(it) ? 1 : 0}`;
 
 export class Thumbs {
   constructor(model) {
@@ -26,7 +36,7 @@ export class Thumbs {
   want(it, cb) {
     const key = keyOf(it);
     if (cache.has(key)) { cb(cache.get(key)); return () => {}; }
-    if (this.dead.has(key) || it.error || it.kind === "audio" || it.kind === null) return () => {};
+    if (this.dead.has(key) || !askable(it)) return () => {};
     const job = { key, id: it.id, cb };
     this.queue.push(job);
     this.pump();
@@ -62,6 +72,9 @@ export class Thumbs {
       this.model.tool("thumbnail", { id: job.id, width: WIDTH })
         .then((r) => {
           if (r && r.ready && r.uri) { cache.set(job.key, r.uri); if (job.cb) job.cb(r.uri); }
+          // Ready with no picture: the file has none, or it could not be made.
+          // Asking again would only repeat the same work.
+          else if (r && r.ready) this.dead.add(job.key);
           else if (job.cb) this.waiting.set(job.key + job.id, job);
         })
         .catch(() => this.dead.add(job.key))

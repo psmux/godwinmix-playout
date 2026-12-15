@@ -46,6 +46,7 @@
 .po-libitem.sel { background: var(--select-fill, rgba(85,144,255,.16)); border-color: var(--po-accent); }
 .po-libitem input { width: 18px; height: 18px; accent-color: var(--po-accent); pointer-events: none; }
 .po-libitem .po-rtext { flex: 1 1 auto; min-width: 0; }
+.po-libitem .po-libimg { flex: none; width: 48px; height: 27px; object-fit: cover; border-radius: 3px; background: #000; }
 .po-libitem .po-rtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .po-libitem .po-rmeta { color: var(--faint, #787878); font-size: 11px; }
 .po-libitem .po-len { color: var(--dim, #a6a6a6); }

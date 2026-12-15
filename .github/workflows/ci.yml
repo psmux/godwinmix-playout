@@ -57,3 +57,5 @@ jobs:
         run: cargo test --release --locked --workspace
       - name: Clippy
         run: cargo clippy --release --locked --workspace -- -D warnings
+      - name: Panel tests
+        run: node --test tests/ui

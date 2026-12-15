@@ -3,7 +3,7 @@
 
 import { h, fmt, clockAt } from "./util.js";
 import { icon } from "./icons.js";
-import { cached } from "./thumbs.js";
+import { cached, picKey } from "./thumbs.js";
 import { bindSeek } from "./seek.js";
 
 const MODES = { playing: "Playing", paused: "Paused", holding: "Holding", ended: "Ended", idle: "Idle" };
@@ -57,7 +57,7 @@ export class NowCard {
 
   thumb(img, it, key) {
     if (!it) { img.hidden = true; this.shown[key] = null; return; }
-    const sig = it.path + "|" + it.in_ms;
+    const sig = picKey(it);
     if (this.shown[key] === sig) return;
     this.shown[key] = sig;
     img.hidden = true;
