@@ -6,10 +6,13 @@
 const cache = new Map();
 const WIDTH = 240;
 
-const keyOf = (it) => `${it.path}|${it.in_ms || 0}`;
+// A Windows path arrives with either separator: the list keeps forward
+// slashes and media.list answers with backslashes. One key for both.
+const slash = (p) => String(p || "").replace(/\\/g, "/");
+const keyOf = (it) => `${slash(it.path)}|${it.in_ms || 0}`;
 export const cached = (it) => cache.get(keyOf(it)) || null;
 /** A picture already made for this file from its start, for the library. */
-export const cachedPath = (path) => cache.get(`${path}|0`) || null;
+export const cachedPath = (path) => cache.get(`${slash(path)}|0`) || null;
 
 /** Whether the plugin can make a picture for this item yet. An item still
  * being probed has no kind; it becomes askable once the probe lands. */
