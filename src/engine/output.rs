@@ -23,6 +23,7 @@ impl Engine {
         }
         match self.mode {
             Mode::Idle => return self.black.clone(),
+            Mode::Waiting => return self.waiting_picture(),
             Mode::Ended if self.settings.at_end == AtEnd::Black => return self.black.clone(),
             Mode::Playing => {
                 let t = self.item_ns();
@@ -127,5 +128,6 @@ impl Engine {
         s.frames = self.frame_no + 1;
         s.repeats = self.repeats;
         s.changes = self.changes;
+        s.schedule = self.schedule_snapshot();
     }
 }

@@ -17,6 +17,39 @@ pub enum Mode {
     Holding,
     /// A list that does not loop has run out.
     Ended,
+    /// A scheduled list before its start time.
+    Waiting,
+}
+
+/// Where a scheduled list is against the clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SchedStatus {
+    /// No schedule, or one that is switched off.
+    #[default]
+    Off,
+    /// Before the start time.
+    Waiting,
+    /// On the clock.
+    Running,
+    /// Off the clock by more than a second and a half and catching up, or
+    /// waiting for a file's length.
+    Late,
+    /// An operator took over; play hands it back to the schedule.
+    Manual,
+    /// The run is over and nothing else is scheduled.
+    Ended,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct SchedSnap {
+    pub status: SchedStatus,
+    /// How far behind the clock the list is; negative when ahead.
+    pub late_ms: i64,
+    /// The item the clock says should be on, in list order.
+    pub index: Option<usize>,
+    /// The next start, ms since 1970, while waiting.
+    pub next_start_ms: Option<i64>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -48,6 +81,7 @@ pub struct Snapshot {
     pub changes: u64,
     /// The writer failed: the core went away.
     pub stopped: Option<String>,
+    pub schedule: Option<SchedSnap>,
 }
 
 pub type SharedSnapshot = Arc<Mutex<Snapshot>>;

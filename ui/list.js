@@ -3,6 +3,7 @@
 
 import { h } from "./util.js";
 import { Row, itemLength } from "./row.js";
+import { applyTimes } from "./schedule.js";
 
 export class List {
   constructor(model, thumbs, actions) {
@@ -40,7 +41,7 @@ export class List {
     let prev = null;
     items.forEach((it, i) => {
       let row = this.rows.get(it.id);
-      if (!row) { row = new Row(it, this.ctl); this.rows.set(it.id, row); }
+      if (!row) { row = new Row(it, this.ctl); this.rows.set(it.id, row); this.timesVersion = undefined; }
       row.setItem(it, i);
       row.el.hidden = !this.matches(it);
       const want = prev ? prev.nextSibling : this.el.firstChild;
@@ -54,6 +55,7 @@ export class List {
   sync() {
     const st = this.m.st;
     if (!st) return;
+    this.timesVersion = applyTimes(this.rows, st, this.timesVersion);
     const cur = st.current && st.current.id;
     for (const [id, row] of this.rows) row.flag(id === cur, id === st.next, id === st.cued, id === this.selected);
     const sel = this.selected && this.rows.get(this.selected);

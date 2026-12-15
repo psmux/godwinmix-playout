@@ -56,8 +56,12 @@ export class Poller {
     const gen = this.writes;
     try {
       const since = this.st && this.st.items_version;
-      const st = await this.tool("state", since != null ? { items_since: since } : {});
+      const sc = this.st && this.st.schedule;
+      const args = since != null ? { items_since: since } : {};
+      if (sc && sc.version != null) args.times_since = sc.version;
+      const st = await this.tool("state", args);
       if (st.items_unchanged && this.st) st.items = this.st.items;
+      if (st.schedule && st.schedule.items_unchanged && sc) st.schedule.items = sc.items;
       if (gen === this.writes && !this.inflight) this.accept(st, (sent + performance.now()) / 2);
       this.error = "";
     } catch (e) {

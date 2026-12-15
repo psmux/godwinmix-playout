@@ -14,9 +14,13 @@ pub mod item;
 pub mod media;
 pub mod queue;
 pub mod report;
+pub mod report_schedule;
+pub mod schedule;
+pub mod schedule_zone;
 pub mod settings;
 pub mod source;
 pub mod state;
 pub mod thumbs;
 pub mod tools;
+pub mod tools_schedule;
 

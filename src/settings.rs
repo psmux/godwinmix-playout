@@ -34,6 +34,7 @@ pub struct Item {
 }
 
 pub use crate::choices::{AtEnd, Fit, Repeat, SoundPicture};
+use crate::schedule::{SchedEnd, Schedule};
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(default)]
@@ -48,6 +49,8 @@ pub struct Settings {
     /// Start playing as soon as the source starts.
     pub autoplay: bool,
     pub sound_picture: SoundPicture,
+    /// Play the list on the clock from a start time. Absent: unscheduled.
+    pub schedule: Option<Schedule>,
 }
 
 impl Default for Settings {
@@ -61,6 +64,7 @@ impl Default for Settings {
             fit: Fit::Fit,
             autoplay: true,
             sound_picture: SoundPicture::Black,
+            schedule: None,
         }
     }
 }
@@ -76,6 +80,25 @@ impl Settings {
         settings.still_seconds = settings.still_seconds.clamp(0.5, 86_400.0);
         give_ids(&mut settings.items);
         Ok(settings)
+    }
+
+    /// The schedule, when there is one that is on and reads.
+    pub fn active_schedule(&self) -> Option<&Schedule> {
+        self.schedule.as_ref().filter(|s| s.active())
+    }
+
+    /// What the output thread plays by. A scheduled list plays in list
+    /// order, never holds for an operator, and ends or goes round the way
+    /// the schedule says, so the clock and the play order agree.
+    pub fn for_engine(&self) -> Settings {
+        let mut s = self.clone();
+        if let Some(sched) = self.active_schedule() {
+            s.shuffle = false;
+            s.repeat = if sched.at_end == SchedEnd::Loop { Repeat::All } else { Repeat::Off };
+            s.at_end = if sched.at_end == SchedEnd::Hold { AtEnd::Hold } else { AtEnd::Black };
+            s.items.iter_mut().for_each(|i| i.hold = false);
+        }
+        s
     }
 
     /// How long a picture stays up, for this item.

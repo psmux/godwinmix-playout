@@ -42,3 +42,27 @@ fn a_still_takes_its_own_time_or_the_lists() {
     item.still_ms = 1500;
     assert_eq!(s.still_ns(&item), 1_500_000_000);
 }
+
+#[test]
+fn a_list_without_a_schedule_plays_by_its_own_settings() {
+    let s = Settings::from_params(&json!({"shuffle": true, "loop": "one", "items": [{"path": "a.mp4", "hold": true}]})).unwrap();
+    assert!(s.schedule.is_none());
+    assert_eq!(s.for_engine(), s);
+}
+
+#[test]
+fn a_schedule_plays_in_list_order_and_ends_its_own_way() {
+    let p = json!({"shuffle": true, "loop": "one", "items": [{"path": "a.mp4", "hold": true}],
+        "schedule": {"start": "18:00", "repeat": "daily", "at_end": "hold"}});
+    let s = Settings::from_params(&p).unwrap();
+    let e = s.for_engine();
+    assert!(s.active_schedule().is_some());
+    assert!(!e.shuffle && !e.items[0].hold);
+    assert_eq!((e.repeat, e.at_end), (Repeat::Off, AtEnd::Hold));
+    let looped = Settings::from_params(&json!({"schedule": {"start": "18:00", "repeat": "daily", "at_end": "loop"}})).unwrap();
+    assert_eq!(looped.for_engine().repeat, Repeat::All);
+    // One that does not read, or is switched off, leaves the list unscheduled.
+    let off = Settings::from_params(&json!({"schedule": {"start": "18:00", "repeat": "daily", "enabled": false}})).unwrap();
+    assert!(off.active_schedule().is_none());
+    assert!(Settings::from_params(&json!({"schedule": null})).unwrap().schedule.is_none());
+}

@@ -11,6 +11,9 @@
 mod commands;
 mod setup;
 mod output;
+mod play;
+mod sched;
+mod sched_pic;
 mod switch;
 
 use crate::item::ItemPlayer;
@@ -26,7 +29,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use commands::Cmd;
-pub use setup::Setup;
+pub use setup::{Clock, Setup};
 
 /// The item playing and how many ticks of it have played.
 pub struct Current {
@@ -69,6 +72,9 @@ pub struct Engine {
     repeats: u64,
     /// Every item failed in a row; the list is stopped until it changes.
     gave_up: bool,
+    catalog: Option<crate::catalog::Catalog>,
+    clock: Clock,
+    sched: sched::SchedRun,
 }
 
 impl Engine {
@@ -91,6 +97,7 @@ impl Engine {
 
     fn tick(&mut self) -> std::io::Result<()> {
         self.commands();
+        self.schedule_tick();
         self.settle();
         let picture = self.picture();
         self.write(picture)?;
@@ -103,6 +110,12 @@ impl Engine {
         self.publish();
         self.frame_no += 1;
         Ok(())
+    }
+
+    /// One tick, for a test that drives the clock itself.
+    #[doc(hidden)]
+    pub fn step(&mut self) -> std::io::Result<()> {
+        self.tick()
     }
 
     /// Where the current item is, in nanoseconds from the start of its file.

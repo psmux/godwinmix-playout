@@ -72,7 +72,8 @@ tools, each taking the source id:
 
 | Tool | Does |
 |---|---|
-| `state` | what is on, where it is, time left in the item and the list, what is next, every item with its length and any error |
+| `state` | what is on, where it is, time left in the item and the list, what is next, every item with its length and any error, and the schedule |
+| `schedule` | the schedule's status and every item's start and end; check a new one before saving it |
 | `play`, `pause` | resume, continue after a hold, start again after the list ended; pause on the picture |
 | `next`, `previous` | skip now; back to the start, or to the item before in the first three seconds |
 | `play_item`, `cue` | play an item now; play it next, once |
@@ -88,6 +89,53 @@ gmx tool gmx_playout_state '{"source": "lobby"}'
 ```
 
 `skills/playlist/SKILL.md` is what an agent reads before it uses these.
+
+## Scheduling
+
+A list can play on the clock. Give the first item a start time and every
+item after it starts when the one before ends, in list order, until the end
+of the list. Adding, removing or moving an item, or changing an in point, an
+out point or a picture's time, moves the times after it at once. Each row
+shows its start and end beside its length, and a button beside loop and
+shuffle says whether the schedule is off, waiting, on time, late, manual or
+ended. Click it to set the schedule.
+
+* **Start**: a time of day, once on a date, every day, or on chosen weekdays.
+* **Before the start**: black, a holding picture, or the last frame.
+* **After the last item**: stop on black, hold the last frame, or go round
+  again on the clock until the next start.
+
+The first item is opened five seconds early and goes on air on the frame of
+its start time. The schedule follows the wall clock, not the time played:
+once a second the plugin compares where the list is with where the clock
+says it should be, and moves it to the right item and point when they differ
+by more than a second and a half. So a restart mid run, a file that opens
+slowly or an edit picks up where the schedule is now, never from the top. A
+start already past plays from the right point; a daily start set after
+today's time waits for tomorrow. Times are the mixer machine's local time
+and follow its time zone and daylight saving changes; a list crossing
+midnight carries on. Next, previous, a cue, seek and pause take over from
+the schedule; play hands it back. While a schedule is on, shuffle, loop one
+and hold are not used. A list with no schedule plays exactly as before.
+
+The schedule is saved in the playlist's params, so the project keeps it:
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/api/v1/sources/lobby/set \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"params": {"schedule": {"start": "18:00", "repeat": "daily", "at_end": "stop"}}}'
+# {"params": {"schedule": null}} clears it
+
+gmx tool gmx_playout_schedule '{"source": "lobby"}'   # every item's start and end
+```
+
+The `schedule` tool reads it, and with `check` works out a new one without
+saving it and answers the exact `source.set` request that saves it. `state`
+carries it too, under `schedule`.
+
+It costs almost nothing: one integer comparison a frame, a look once a
+second, lengths worked out again only when the list changes or a new file has
+been read once, and the panel writes the times only when they move.
 
 ## What is Rust and what is GStreamer
 

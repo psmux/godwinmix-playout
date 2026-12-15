@@ -26,6 +26,9 @@ export class Row {
     this.title = h("div.po-rtitle");
     this.meta = h("div.po-rmeta");
     this.err = h("div.po-rerr", { hidden: true });
+    this.sStart = h("span.po-rstart");
+    this.sEnd = h("span.po-rend");
+    this.sched = h("div.po-rsched.num", { hidden: true }, [this.sStart, this.sEnd]);
     this.len = h("span.po-len.num");
     this.prog = h("div.po-rprog");
     const id = it.id;
@@ -33,7 +36,7 @@ export class Row {
       h("span.po-grip", { title: "Drag to move, or Alt+Up and Alt+Down" }, [icon("grip", 18)]),
       this.num,
       this.th,
-      h("div.po-rtext", {}, [this.title, this.meta, this.err]),
+      h("div.po-rtext", {}, [this.title, this.meta, this.sched, this.err]),
       this.len,
       h("div.po-acts", {}, [
         button("play", "Play now (Enter)", () => ctl.play(id)),
@@ -93,6 +96,15 @@ export class Row {
     this.warn.title = it.error || "";
     if (it.error) this.th.append(this.warn); else this.warn.remove();
     this.picture();
+  }
+
+  /** The schedule's start and end clock times, or nothing when unscheduled. */
+  setTimes(t) {
+    const on = !!(t && t.start);
+    this.sched.hidden = !on;
+    this.sStart.textContent = on ? t.start : "";
+    this.sEnd.textContent = on ? ` to ${t.end}` : "";
+    this.sched.title = on ? `Starts ${t.start}, ends ${t.end}` : "";
   }
 
   /** State that changes every answer: playing, next, cued, selected. */

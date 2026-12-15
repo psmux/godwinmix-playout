@@ -1,8 +1,7 @@
 //! What the control side asks of the output thread. Commands are read at the
 //! top of a tick, never waited for.
 
-use super::{Engine, Prepared};
-use crate::item::ItemPlayer;
+use super::Engine;
 use crate::settings::Settings;
 use crate::state::Mode;
 
@@ -31,6 +30,13 @@ impl Engine {
     }
 
     fn command(&mut self, cmd: Cmd) {
+        // On a scheduled list anything but play and new settings is an
+        // operator taking over, until play hands it back.
+        let takes_over = !matches!(cmd, Cmd::Settings(_) | Cmd::Play);
+        if takes_over && self.settings.active_schedule().is_some() {
+            self.sched.manual = true;
+            self.sched.changed(false);
+        }
         match cmd {
             Cmd::Settings(s) => self.new_settings(s),
             Cmd::Play => self.play(),
@@ -63,6 +69,10 @@ impl Engine {
         let current = self.current_id();
         self.queue.update(&s.items, s.shuffle, current.as_deref());
         let was_empty = self.settings.items.is_empty();
+        if s.schedule != self.settings.schedule {
+            self.sched.manual = false;
+        }
+        self.sched.changed(s.items != self.settings.items || s.still_seconds != self.settings.still_seconds);
         // A changed list gets every item another try.
         self.errors.clear();
         self.failures_in_row = 0;
@@ -87,13 +97,22 @@ impl Engine {
     }
 
     fn play(&mut self) {
+        if self.settings.active_schedule().is_some() {
+            // Back to the schedule, at the point the clock says.
+            self.sched.manual = false;
+            self.sched.changed(false);
+            if self.mode == Mode::Paused {
+                self.mode = Mode::Playing;
+            }
+            return;
+        }
         match self.mode {
             Mode::Paused => self.mode = Mode::Playing,
             Mode::Holding => {
                 self.mode = Mode::Playing;
                 self.go_next();
             }
-            Mode::Idle | Mode::Ended => {
+            Mode::Idle | Mode::Ended | Mode::Waiting => {
                 self.mode = Mode::Playing;
                 self.current = None;
                 self.failures_in_row = 0;
@@ -113,41 +132,6 @@ impl Engine {
         };
         if let Some(id) = id {
             self.play_now(&id, 0, false);
-        }
-    }
-
-    /// Open `id` at `ms` from its in point, to take over as soon as it has a
-    /// picture. The current item plays on until then.
-    pub(super) fn play_now(&mut self, id: &str, ms: u64, wraps: bool) {
-        let Some(item) = self.settings.items.iter().find(|i| i.id == id).cloned() else {
-            self.warn(format!("there is no item '{id}' in this playlist"));
-            return;
-        };
-        if ms == 0 && self.next.as_ref().is_some_and(|n| n.player.id == id) {
-            // Already open and drawing: take it as it is, which is instant.
-            self.pending = self.next.take().map(|n| Prepared { wraps: wraps || n.wraps, ..n });
-            if matches!(self.mode, Mode::Idle | Mode::Ended | Mode::Holding) {
-                self.mode = Mode::Playing;
-            }
-            return;
-        }
-        let start = item.in_ms * 1_000_000 + ms * 1_000_000;
-        let player = ItemPlayer::open(&item, &self.settings, self.canvas, start, self.software_only);
-        self.pending = Some(Prepared { player, wraps });
-        if matches!(self.mode, Mode::Idle | Mode::Ended | Mode::Holding) {
-            self.mode = Mode::Playing;
-        }
-    }
-
-    pub(super) fn current_id(&self) -> Option<String> {
-        self.current.as_ref().map(|c| c.player.id.clone())
-    }
-
-    /// "Next" means the next item even when the list repeats one.
-    fn no_repeat_one(&self) -> crate::settings::Repeat {
-        match self.settings.repeat {
-            crate::settings::Repeat::One => crate::settings::Repeat::All,
-            r => r,
         }
     }
 }

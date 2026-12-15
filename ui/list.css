@@ -60,3 +60,14 @@
 @container po (max-width: 300px) { .po-th { display: none; } .po-row { grid-template-columns: 18px minmax(0, 1fr) auto; } }
 .po-row.next:not(.playing) .po-rmeta:empty::after, .po-row.cued .po-rmeta:empty::after { content: "up next"; }
 .po-row.cued .po-rmeta:empty::after { content: "cued"; }
+
+/* The schedule: start and end under the meta line, a status button in the transport. */
+.po-rsched { color: var(--dim, #a6a6a6); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.po-row.playing .po-rsched { color: var(--po-accent); }
+.po-sched { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.po-sched.late { border-color: var(--warn, #eea62a); color: var(--warn, #eea62a); background: transparent; }
+.po-sched.manual { border-color: var(--warn, #eea62a); color: var(--warn, #eea62a); }
+.po-sched.ended { color: var(--dim, #a6a6a6); border-color: var(--po-line); background: transparent; }
+.po-days { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.po-days label { display: inline-flex; gap: 4px; align-items: center; text-transform: capitalize; }
+@container po (max-width: 300px) { .po-rend { display: none; } .po-sched { min-width: 0; padding: 0 6px; } }

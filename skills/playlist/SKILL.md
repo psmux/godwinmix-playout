@@ -48,9 +48,36 @@ Every tool takes `source`, the playlist's source id.
 | `play_item {id}` | play that item now |
 | `cue {id}` | play that item next, once; `{"id": ""}` clears |
 | `seek {position_ms}` | move in the current item |
+| `schedule` | the schedule's status, next start, end, and every item's `start` and `end`; `{check: {...}}` works one out without saving |
 
 Call them with `tool.call {"name": "playout/next", "source": "lobby"}`, or
 as MCP tools, or `gmx tool call playout/next '{"source": "lobby"}'`.
+
+## Schedule it
+
+To play the list on the clock, set `schedule` in the params with
+`source.set` (it merges, so only the schedule changes):
+
+```json
+{"id": "lobby", "params": {"schedule": {"start": "18:00", "repeat": "daily", "since_ms": 1765900000000, "before": "black", "at_end": "stop"}}}
+```
+
+* `start` is `HH:MM` or `HH:MM:SS`, the mixer machine's local time.
+* `repeat`: `once` (give `date`, `YYYY-MM-DD`), `daily`, or `days` with
+  `days: ["mon", "fri"]`.
+* `since_ms`: now, in ms since 1970. A repeating start before it does not
+  count, so a daily start set after today's time waits for tomorrow.
+* `before`: `black`, `picture` (with `picture`, a path) or `last`.
+* `at_end`: `stop`, `hold` or `loop`.
+* `{"schedule": null}` clears it; the list then plays unscheduled.
+
+Easier: call `schedule {"check": {"start": "18:00", "repeat": "daily"}}`.
+It fills `date` and `since_ms`, answers every item's start and end, and
+`source_set`, the request to send to save it. `schedule {"clear": true}`
+answers the request that clears it. Read the result with `schedule` or
+`state.schedule`: `status` is `off`, `waiting`, `running`, `late`,
+`manual` or `ended`. Next, previous, cue, seek and pause make it `manual`;
+`play` hands it back to the clock.
 
 ## What to expect
 

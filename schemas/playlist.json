@@ -176,6 +176,108 @@
       "examples": [
         "hold"
       ]
+    },
+    "schedule": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "title": "Schedule",
+      "description": "Play the list on the clock: the first item starts at start, each next item at the end of the one before, in list order. Absent or null: the list plays unscheduled. While a schedule is on, shuffle, loop one and hold are not used.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Off keeps the settings and plays the list unscheduled."
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$",
+          "description": "The first item's start, local time of the machine the mixer runs on: HH:MM or HH:MM:SS.",
+          "examples": [
+            "18:30"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, for repeat once.",
+          "examples": [
+            "2026-12-24"
+          ]
+        },
+        "repeat": {
+          "type": "string",
+          "enum": [
+            "once",
+            "daily",
+            "days"
+          ],
+          "default": "once",
+          "description": "Once on date, every day, or on the weekdays in days."
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ]
+          },
+          "description": "For repeat days.",
+          "examples": [
+            [
+              "mon",
+              "wed",
+              "fri"
+            ]
+          ]
+        },
+        "since_ms": {
+          "type": "integer",
+          "description": "A repeating start before this time (ms since 1970) is not counted, so a daily start set after today's time has passed waits for tomorrow. Set it to now when changing the schedule; 0 counts every start."
+        },
+        "before": {
+          "type": "string",
+          "enum": [
+            "black",
+            "picture",
+            "last"
+          ],
+          "default": "black",
+          "description": "What shows before the start: black, the picture in picture, or the last frame."
+        },
+        "picture": {
+          "type": "string",
+          "description": "The holding picture's path, for before picture."
+        },
+        "at_end": {
+          "type": "string",
+          "enum": [
+            "stop",
+            "hold",
+            "loop"
+          ],
+          "default": "stop",
+          "description": "After the last item: black, hold the last frame, or round the list again on the clock until the next start."
+        }
+      },
+      "required": [
+        "start"
+      ],
+      "examples": [
+        {
+          "start": "18:00",
+          "repeat": "daily",
+          "before": "black",
+          "at_end": "stop"
+        }
+      ]
     }
   }
 }

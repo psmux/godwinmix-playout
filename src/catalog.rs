@@ -35,6 +35,8 @@ struct Known {
     asked: std::collections::HashSet<(String, u32)>,
     /// Counts thumbnails made, so a panel knows when to ask again.
     made: u64,
+    /// Counts files looked at, so a schedule knows when to count again.
+    probed: u64,
 }
 
 #[derive(Clone)]
@@ -54,7 +56,9 @@ impl Catalog {
                     Job::Probe(path) => {
                         let s = stamp(&path);
                         let p = probe(&PathBuf::from(&path));
-                        k.lock().unwrap_or_else(|e| e.into_inner()).probes.insert(path, (s, p));
+                        let mut known = k.lock().unwrap_or_else(|e| e.into_inner());
+                        known.probes.insert(path, (s, p));
+                        known.probed += 1;
                     }
                     Job::Thumb(path, width) => {
                         let t = crate::thumbs::make(&PathBuf::from(&path), width, canvas).unwrap_or_default();
@@ -96,6 +100,10 @@ impl Catalog {
             let _ = self.jobs.send(Job::Thumb(path.to_string(), width));
         }
         None
+    }
+
+    pub fn probes_done(&self) -> u64 {
+        self.known.lock().unwrap_or_else(|e| e.into_inner()).probed
     }
 
     pub fn thumbs_made(&self) -> u64 {

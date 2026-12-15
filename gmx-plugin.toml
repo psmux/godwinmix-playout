@@ -32,8 +32,14 @@ panel = { kind = "custom-element", entry = "ui/panel.js", slots = ["sidebar", "m
 
 [[tools]]
 name = "state"
-description = "Everything about one playlist source now: whether it is playing, the item on air with its position and time left, what plays next, the cue, every item with its length and any reason it will not play, and the time to the end of the list. Use before changing anything, and to answer what is on or how long is left. Example: state {\"source\": \"lobby\"} returns {mode: 'playing', current: {id: 'intro', position_ms: 4200, remaining_ms: 25800}, next: 'promo', list: {count: 12, remaining_ms: 1834000}, items: [...]}."
+description = "Everything about one playlist source now: whether it is playing, the item on air with its position and time left, what plays next, the cue, every item with its length and any reason it will not play, the time to the end of the list, and the schedule with every item's start and end. Use before changing anything, and to answer what is on or how long is left. Example: state {\"source\": \"lobby\"} returns {mode: 'playing', current: {id: 'intro', position_ms: 4200, remaining_ms: 25800}, next: 'promo', list: {count: 12, remaining_ms: 1834000}, items: [...]}."
 input = "schemas/tools/state.json"
+annotations = { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false }
+
+[[tools]]
+name = "schedule"
+description = "The playlist's schedule: whether it is off, waiting, running, late, manual or ended, the start of this run, when it ends, the next start, and every item's start and end clock time. With check, works out a new schedule without saving it and answers source_set, the request that saves it; with clear, the request that clears it. The schedule lives in the params, so source.set saves it and the project keeps it. Example: schedule {\"source\": \"lobby\", \"check\": {\"start\": \"18:00\", \"repeat\": \"daily\"}} returns {status: 'waiting', next_start: '18:00:00', ends: '19:12:40', items: [{id, start: '18:00:00', end: '18:04:10'}], source_set: {...}}."
+input = "schemas/tools/schedule.json"
 annotations = { readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false }
 
 [[tools]]

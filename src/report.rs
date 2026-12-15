@@ -8,7 +8,16 @@ use serde_json::{json, Value};
 
 /// How long `item` plays for, once its file has been looked at.
 pub fn item_ms(item: &Item, settings: &Settings, catalog: &Catalog) -> Option<u64> {
-    let probe = catalog.probe(&item.path)?;
+    length(item, settings, &catalog.probe(&item.path)?)
+}
+
+/// Each item's length for the schedule, in list order: `None` while its
+/// file has not been looked at, zero for one that will not play.
+pub fn schedule_lengths(settings: &Settings, catalog: &Catalog) -> Vec<Option<u64>> {
+    settings.items.iter().map(|i| catalog.probe(&i.path).map(|p| length(i, settings, &p).unwrap_or(0))).collect()
+}
+
+fn length(item: &Item, settings: &Settings, probe: &crate::media::probe::Probe) -> Option<u64> {
     if probe.error.is_some() {
         return None;
     }

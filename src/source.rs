@@ -86,7 +86,9 @@ impl Source for Playout {
             canvas,
             writer,
             reporter: self.reporter.clone(),
-            settings: self.settings.clone(),
+            settings: self.settings.for_engine(),
+            catalog: self.catalog.clone(),
+            clock: crate::engine::Clock::wall(),
             cmds: rx,
             snapshot: self.snapshot.clone(),
             software_only: self.software_only,
@@ -112,7 +114,7 @@ impl Source for Playout {
 
     fn configure(&mut self, params: Value) -> Result<Configure, RpcError> {
         self.take_params(&params)?;
-        self.send(Cmd::Settings(self.settings.clone()));
+        self.send(Cmd::Settings(self.settings.for_engine()));
         Ok(Configure::applied())
     }
 

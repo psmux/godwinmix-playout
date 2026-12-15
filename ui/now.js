@@ -1,12 +1,13 @@
 // The now playing card: picture, progress with seek, times, transport,
 // loop and shuffle, what is next and what is cued.
 
+import { ScheduleChip } from "./schedule.js";
 import { h, fmt, clockAt } from "./util.js";
 import { icon } from "./icons.js";
 import { cached } from "./thumbs.js";
 import { bindSeek } from "./seek.js";
 
-const MODES = { playing: "Playing", paused: "Paused", holding: "Holding", ended: "Ended", idle: "Idle" };
+const MODES = { waiting: "Waiting", playing: "Playing", paused: "Paused", holding: "Holding", ended: "Ended", idle: "Idle" };
 const LOOPS = { all: "Loop all", one: "Loop one", off: "No loop" };
 
 export function loopNext(v) { return v === "all" ? "one" : v === "one" ? "off" : "all"; }
@@ -31,6 +32,7 @@ export class NowCard {
     this.cueBox = h("div.po-cue", { hidden: true });
     this.play = h("button.po-btn.big.primary", { onclick: () => this.toggle() });
     this.loop = h("button.po-btn.tog", { onclick: () => this.m.setOption("loop", loopNext(this.m.st.loop)) });
+    this.sched = new ScheduleChip(model);
     this.shuf = h("button.po-btn.tog", { onclick: () => this.m.setOption("shuffle", !this.m.st.shuffle) }, [icon("shuffle"), h("span.lbl", { text: "Shuffle" })]);
     const prev = h("button.po-btn.big", { title: "Previous (P)", "aria-label": "Previous", onclick: () => this.m.act("previous") }, [icon("prev", 22)]);
     const next = h("button.po-btn.big", { title: "Next (N)", "aria-label": "Next", onclick: () => this.m.act("next") }, [icon("next", 22)]);
@@ -39,7 +41,7 @@ export class NowCard {
         h("div.po-media", {}, [this.img, this.chip]),
         h("div.po-now-info", {}, [this.title, this.badges, this.bar, h("div.po-times", {}, [this.el1, this.el2]), this.stats]),
       ]),
-      h("div.po-transport", {}, [prev, this.play, next, h("span.grow"), this.loop, this.shuf]),
+      h("div.po-transport", {}, [prev, this.play, next, h("span.grow"), this.sched.el, this.loop, this.shuf]),
       h("div.po-nextrow", {}, [
         h("div.po-next", {}, [h("div.po-mini", {}, [this.nextImg]), h("div.po-next-text", {}, [h("span.faint.sm", { text: "Next up" }), this.nextTitle])]),
         this.cueBox,
@@ -72,7 +74,8 @@ export class NowCard {
     if (!st) return;
     const cur = st.current && this.m.item(st.current.id);
     this.thumb(this.img, cur, "img");
-    this.text(this.title, "title", cur ? cur.title : st.mode === "ended" ? "The list has ended" : "Nothing playing");
+    this.text(this.title, "title", cur ? cur.title : st.mode === "ended" ? "The list has ended" : st.mode === "waiting" ? "Waiting for the scheduled start" : "Nothing playing");
+    this.sched.update(st);
     this.chip.textContent = MODES[st.mode] || st.mode;
     this.chip.dataset.mode = st.mode;
     const key = cur ? [cur.kind, cur.codec, cur.width, cur.height, st.current.decoder].join("|") : "";

@@ -25,7 +25,8 @@ pub fn call(p: &mut Playout, params: Value) -> Result<Value, RpcError> {
     let name = params.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
     let args = params.get("arguments").cloned().unwrap_or(Value::Null);
     let structured = match name.as_str() {
-        "state" => state_of(p, args.get("items_since").and_then(Value::as_u64)),
+        "state" => state_of(p, &args),
+        "schedule" => crate::tools_schedule::call(p, &args)?,
         "thumbnail" => thumbnail(p, &args)?,
         "play" => command(p, Cmd::Play, "playing")?,
         "pause" => command(p, Cmd::Pause, "paused")?,
@@ -52,7 +53,7 @@ pub fn call(p: &mut Playout, params: Value) -> Result<Value, RpcError> {
         other => {
             return Err(RpcError::new(
                 codes::METHOD_NOT_FOUND,
-                format!("there is no tool '{other}'. The tools are state, play, pause, next, previous, play_item, cue, seek and thumbnail"),
+                format!("there is no tool '{other}'. The tools are state, schedule, play, pause, next, previous, play_item, cue, seek and thumbnail"),
             )
             .with_data(json!({"tool": other, "retryable": false})))
         }
@@ -61,10 +62,15 @@ pub fn call(p: &mut Playout, params: Value) -> Result<Value, RpcError> {
     Ok(json!({"content": [{"type": "text", "text": text}], "structuredContent": structured}))
 }
 
-fn state_of(p: &Playout, items_since: Option<u64>) -> Value {
+fn state_of(p: &Playout, args: &Value) -> Value {
     let snap = state::read(&p.snapshot);
+    let since = |k: &str| args.get(k).and_then(Value::as_u64);
     match p.catalog.as_ref() {
-        Some(c) => crate::report::state(&p.settings, &snap, c, items_since),
+        Some(c) => {
+            let mut st = crate::report::state(&p.settings, &snap, c, since("items_since"));
+            st["schedule"] = crate::report_schedule::schedule(&p.settings, &snap, c, since("times_since"));
+            st
+        }
         None => json!({"mode": "idle", "items": []}),
     }
 }
