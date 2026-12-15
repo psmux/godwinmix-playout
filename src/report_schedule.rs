@@ -39,9 +39,10 @@ pub fn preview(sched: &Schedule, settings: &Settings, lens: &[Option<u64>], zone
         .collect();
     let status = match (sched.active(), snap.schedule.as_ref()) {
         (false, _) => SchedStatus::Off,
-        (true, Some(s)) => s.status,
-        // Not running: say what the clock says.
-        (true, None) => match sched.locate(lens, zone, now) {
+        (true, Some(s)) if s.status != SchedStatus::Off => s.status,
+        // Not running yet, or the output has not looked at the new schedule
+        // yet: say what the clock says, never "off" for a schedule that is on.
+        (true, _) => match sched.locate(lens, zone, now) {
             Where::Playing { .. } => SchedStatus::Running,
             Where::Waiting { until: None, after: true } => SchedStatus::Ended,
             Where::Waiting { .. } => SchedStatus::Waiting,
@@ -69,4 +70,25 @@ pub fn preview(sched: &Schedule, settings: &Settings, lens: &[Option<u64>], zone
         "items_unchanged": unchanged,
         "items": if unchanged { Value::Null } else { Value::Array(items) },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::SchedSnap;
+
+    #[test]
+    fn a_schedule_that_is_on_never_reports_off() {
+        let zone = LocalZone;
+        let now = crate::schedule_zone::now_ms();
+        let tomorrow = zone.date_of(now).succ_opt().unwrap();
+        let sched = Schedule { enabled: true, start: "12:00".into(), date: tomorrow.format("%Y-%m-%d").to_string(), ..Default::default() };
+        assert!(sched.active());
+        // The output has not looked at the schedule yet and still says off.
+        let snap = Snapshot { schedule: Some(SchedSnap::default()), ..Default::default() };
+        let v = preview(&sched, &Settings::default(), &[], &zone, now, &snap, None);
+        assert_eq!(v["status"], "waiting");
+        let off = Schedule { enabled: false, ..sched };
+        assert_eq!(preview(&off, &Settings::default(), &[], &zone, now, &snap, None)["status"], "off");
+    }
 }

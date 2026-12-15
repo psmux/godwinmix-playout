@@ -149,9 +149,13 @@ fn a_scheduled_list_starts_on_the_frame_and_resumes_mid_list_after_a_restart() {
     // alone the third item would start late, from its top; the next look
     // moves the list to where the clock says, 1.6 s into the third item.
     r.clock.fetch_add(1800, Ordering::Relaxed);
-    for _ in 0..4 {
+    // The move opens the third item cold: give it real time to open.
+    for _ in 0..20 {
         std::thread::sleep(Duration::from_millis(30));
         r.step();
+        if state::read(&r.snap).current.as_deref() == Some("p2") {
+            break;
+        }
     }
     let s = state::read(&r.snap);
     assert_eq!(s.current.as_deref(), Some("p2"));

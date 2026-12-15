@@ -13,6 +13,9 @@ use crate::state::{Mode, SchedStatus};
 /// How far the list may be from where the clock says before it is moved.
 /// Over this it jumps to the right item at the right point.
 const TOLERANCE_MS: i64 = 1500;
+/// How long an item the schedule just moved to is left to settle before it
+/// is judged again: short of the tolerance, as it is already where the clock is.
+pub(super) const SETTLE_MS: i64 = 1000;
 /// Open the first item this long before its start.
 const PREROLL_MS: i64 = 5000;
 const LOOK_MS: i64 = 1000;

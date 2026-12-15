@@ -11,6 +11,9 @@ test("the status button says what the schedule is doing", () => {
   assert.equal(chipText({ active: true, status: "running", ends: "19:00:00" }).text, "On time");
   assert.equal(chipText({ active: true, status: "late", late_ms: -3200 }).text, "Late 3s");
   assert.match(chipText({ active: true, status: "manual" }).tip, /play/);
+  const early = chipText({ active: true, status: "off", next_start: "18:00:00" });
+  assert.equal(early.text, "Starts 18:00", "a schedule that is on never reads as off");
+  assert.notEqual(early.cls, "off");
 });
 
 test("rows are written once per new set of times, and cleared when the schedule goes", () => {

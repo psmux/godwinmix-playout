@@ -93,7 +93,7 @@ impl Engine {
     /// clock is rather than that much behind.
     pub(super) fn catch_up(&mut self, now: i64) {
         let Some((id, asked)) = self.sched.jump.take() else { return };
-        self.sched.grace_until = now + 3000;
+        self.sched.grace_until = now + super::sched::SETTLE_MS;
         let fps = self.canvas.fps.max(1) as i64;
         let Some(c) = self.current.as_mut().filter(|c| c.player.id == id) else { return };
         let behind = (now - asked).clamp(0, 10_000);

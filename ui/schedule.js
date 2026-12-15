@@ -14,7 +14,8 @@ const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 /** What the status button says, and its colour class. */
 export function chipText(sc) {
   if (!sc || !sc.active) return { text: WORDS.off, cls: "off", tip: sc && sc.problem ? sc.problem : "No schedule. Click to set a start time" };
-  const st = sc.status || "waiting";
+  // A schedule that is on never reads as off, whatever the output says yet.
+  const st = sc.status && sc.status !== "off" ? sc.status : "waiting";
   let text = WORDS[st] || st;
   if (st === "waiting" && sc.next_start) text = `Starts ${sc.next_start.slice(0, 5)}`;
   if (st === "late" && sc.late_ms) text = `Late ${Math.round(Math.abs(sc.late_ms) / 1000)}s`;
