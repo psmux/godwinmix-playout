@@ -26,7 +26,7 @@ pub fn schedule(settings: &Settings, snap: &Snapshot, catalog: &Catalog, times_s
 
 pub fn preview(sched: &Schedule, settings: &Settings, lens: &[Option<u64>], zone: &dyn Zone, now: i64, snap: &Snapshot, since: Option<u64>) -> Value {
     let (pass, times) = sched.times(lens, zone, now);
-    let version = times.iter().flatten().fold(0xcbf2_9ce4_8422_2325u64, |h, (s, e)| (h ^ (*s as u64)).wrapping_mul(0x100_0000_01b3) ^ (*e as u64)) & ((1 << 53) - 1);
+    let version = times_version(settings.items.iter().map(|i| i.id.as_str()), &times);
     let unchanged = since == Some(version);
     let items: Vec<Value> = settings
         .items
@@ -90,5 +90,51 @@ mod tests {
         assert_eq!(v["status"], "waiting");
         let off = Schedule { enabled: false, ..sched };
         assert_eq!(preview(&off, &Settings::default(), &[], &zone, now, &snap, None)["status"], "off");
+    }
+}
+
+/// A hash of every item's id, start and end, in list order, that a panel
+/// sends back as `times_since`. Each value gets its own multiply: folding an
+/// end and the next start into one step cancelled them, so only the first
+/// start and the last end counted, and a reordered list kept its version
+/// while the panel kept showing the old times.
+pub fn times_version<'a>(ids: impl Iterator<Item = &'a str>, times: &[Option<(i64, i64)>]) -> u64 {
+    const PRIME: u64 = 0x100_0000_01b3;
+    let mix = |h: u64, v: u64| (h ^ v).wrapping_mul(PRIME);
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for (id, t) in ids.zip(times) {
+        h = id.bytes().fold(h, |h, b| mix(h, u64::from(b)));
+        let (s, e) = t.unwrap_or((-1, -1));
+        h = mix(mix(h, s as u64), e as u64);
+    }
+    h & ((1 << 53) - 1)
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::times_version;
+
+    fn back_to_back(lens: &[i64]) -> Vec<Option<(i64, i64)>> {
+        let mut at = 1_797_369_180_000;
+        lens.iter().map(|l| { let t = (at, at + l); at += l; Some(t) }).collect()
+    }
+
+    #[test]
+    fn a_reordered_list_has_a_new_version() {
+        let a = times_version(["a", "b", "c"].into_iter(), &back_to_back(&[27_237, 23_963, 32_670]));
+        let b = times_version(["c", "b", "a"].into_iter(), &back_to_back(&[32_670, 23_963, 27_237]));
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn swapping_two_items_of_one_length_has_a_new_version() {
+        let t = back_to_back(&[30_000, 30_000]);
+        assert_ne!(times_version(["a", "b"].into_iter(), &t), times_version(["b", "a"].into_iter(), &t));
+    }
+
+    #[test]
+    fn the_same_times_keep_their_version() {
+        let t = back_to_back(&[1_000, 2_000]);
+        assert_eq!(times_version(["a", "b"].into_iter(), &t), times_version(["a", "b"].into_iter(), &t));
     }
 }
