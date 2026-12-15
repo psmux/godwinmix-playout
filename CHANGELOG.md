@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+* An optional schedule for the list. Set the start time of the first item, once on a date, daily or on chosen weekdays. Each item starts when the one before ends, from its length, in and out points or picture time, so every file in the list gets a start and an end and the list plays through on the clock with no one at the desk.
+* The list shows each item's start time, end time and duration. Adding, removing or reordering an item works the times out again at once.
+* Before the start the output shows black, a holding picture or the last frame, as chosen; after the last item it stops, holds or loops.
+* The output follows the wall clock: the first item opens five seconds early and goes on air on its start frame, and once a second the list is checked against the clock, so a restart, a stall or an edit picks up the right item at the right point. Times use the system time zone and its daylight saving rules.
+* A list with no schedule plays as before. The schedule costs one check a second, not a timer per item, so a long list adds no load on a small machine.
+* The state tool carries the schedule, and a new schedule tool reads one and checks a new one before it is saved.
+* The preview and the now playing box no longer stay black, and list rows no longer keep the camera placeholder, for a file added while it was still being read. They ask for their picture again once the file has been probed.
+* A thumbnail no longer blocks on a hardware decoder that has stopped taking data, which could end thumbnails and file checks for the rest of the session. A thumbnail the hardware decoder does not give in time is made once in software, and a failure is logged.
+* The media library shows the thumbnails the list already made.
+
 ## 1.0.0
 
 * A playlist of video, sound and picture files as one GodwinMix source, played
