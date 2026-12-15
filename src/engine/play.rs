@@ -50,4 +50,19 @@ impl Engine {
         let player = crate::item::ItemPlayer::open(&item, &self.settings, self.canvas, item.in_ms * 1_000_000, self.software_only);
         self.next = Some(super::Prepared { player, wraps: true });
     }
+
+    pub(super) fn start_scheduled(&mut self) {
+        if self.sched.manual {
+            return;
+        }
+        self.log("the schedule starts the list".into());
+        match self.next.take() {
+            Some(n) => {
+                self.current = None;
+                self.pending = Some(n);
+                self.mode = Mode::Playing;
+            }
+            None => self.sched.due = 0,
+        }
+    }
 }

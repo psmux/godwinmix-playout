@@ -88,6 +88,19 @@ impl Engine {
         Some(late)
     }
 
+    /// The item the schedule moved to has taken over: move it on by the
+    /// time it took to open, pictures and sound together, so it is where the
+    /// clock is rather than that much behind.
+    pub(super) fn catch_up(&mut self, now: i64) {
+        let Some((id, asked)) = self.sched.jump.take() else { return };
+        self.sched.grace_until = now + 3000;
+        let fps = self.canvas.fps.max(1) as i64;
+        let Some(c) = self.current.as_mut().filter(|c| c.player.id == id) else { return };
+        let behind = (now - asked).clamp(0, 10_000);
+        c.ticks += (behind * fps / 1000) as u64;
+        c.player.audio().skip((behind * 48) as usize);
+    }
+
     pub(super) fn unschedule(&mut self) {
         self.sched = Default::default();
         if self.mode == Mode::Waiting {

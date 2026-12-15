@@ -26,7 +26,7 @@ pub struct SchedRun {
     /// after a change to the list.
     pub(super) probed: Option<u64>,
     /// The next wall clock time to look again.
-    due: i64,
+    pub(super) due: i64,
     /// A start the first item is open and waiting for.
     start_at: Option<i64>,
     pub(super) status: SchedStatus,
@@ -36,6 +36,11 @@ pub struct SchedRun {
     pub(super) index: Option<usize>,
     pub(super) until: Option<i64>,
     pub(super) picture: super::sched_pic::HoldPicture,
+    /// A move the schedule asked for, and the clock time it asked: when the
+    /// item takes over it catches up by the time it took to open.
+    pub(super) jump: Option<(String, i64)>,
+    /// No new move before this time, so an item still settling in is not moved again.
+    pub(super) grace_until: i64,
 }
 
 impl SchedRun {
@@ -57,6 +62,9 @@ impl Engine {
             return;
         };
         let now = self.clock.now();
+        if self.sched.jump.is_some() && self.pending.is_none() {
+            self.catch_up(now);
+        }
         if self.sched.start_at.is_some_and(|t| now >= t) {
             self.sched.start_at = None;
             self.start_scheduled();
@@ -77,7 +85,7 @@ impl Engine {
                     self.mode = Mode::Waiting;
                 }
             }
-            Where::Playing { index, offset_ms, .. } => self.follow(index, offset_ms),
+            Where::Playing { index, offset_ms, .. } => self.follow(index, offset_ms, now),
         }
     }
 
@@ -105,23 +113,8 @@ impl Engine {
         }
     }
 
-    fn start_scheduled(&mut self) {
-        if self.sched.manual {
-            return;
-        }
-        self.log("the schedule starts the list".into());
-        match self.next.take() {
-            Some(n) => {
-                self.current = None;
-                self.pending = Some(n);
-                self.mode = Mode::Playing;
-            }
-            None => self.sched.due = 0,
-        }
-    }
-
     /// Keep the list where the clock says it should be.
-    fn follow(&mut self, index: usize, offset_ms: u64) {
+    fn follow(&mut self, index: usize, offset_ms: u64, now: i64) {
         self.sched.index = Some(index);
         if self.sched.manual {
             self.sched.status = SchedStatus::Manual;
@@ -131,10 +124,11 @@ impl Engine {
         if self.mode != Mode::Playing {
             self.log(format!("the schedule picks up {} at {}", self.title_of(&want), crate::tools::clock(offset_ms)));
             self.play_now(&want, offset_ms, true);
+            self.sched.jump = Some((want, now));
             self.sched.status = SchedStatus::Running;
             return;
         }
-        if self.pending.is_some() || self.errors.contains_key(&want) {
+        if self.pending.is_some() || self.errors.contains_key(&want) || now < self.sched.grace_until {
             return;
         }
         let late = self.late_by(index, offset_ms);
@@ -142,6 +136,7 @@ impl Engine {
         if late.is_none_or(|l| l.abs() > TOLERANCE_MS) {
             self.log(format!("the list is {late:?} ms off the schedule; moving to {} at {}", self.title_of(&want), crate::tools::clock(offset_ms)));
             self.play_now(&want, offset_ms, false);
+            self.sched.jump = Some((want, now));
             self.sched.status = SchedStatus::Late;
         } else {
             self.sched.status = SchedStatus::Running;

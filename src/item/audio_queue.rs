@@ -104,6 +104,17 @@ impl AudioQueue {
         n / 2
     }
 
+    /// Move on `frames` without playing them, as if they had been taken:
+    /// for an item that went on air late and catches up with the clock.
+    pub fn skip(&self, frames: usize) {
+        let mut q = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let n = (frames * 2).min(q.samples.len());
+        q.samples.drain(..n);
+        q.head += frames as i64;
+        drop(q);
+        self.room.notify_one();
+    }
+
     /// Frames queued now.
     pub fn frames(&self) -> usize {
         self.inner.lock().unwrap_or_else(|e| e.into_inner()).samples.len() / 2
