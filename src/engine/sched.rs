@@ -124,6 +124,12 @@ impl Engine {
             return;
         }
         let want = self.settings.items[index].id.clone();
+        // The list played out a moment before the clock's end: opening the
+        // last item again for its last moment would show a jump, not the end.
+        let left = self.sched.lens[index].unwrap_or(0).saturating_sub(offset_ms) as i64;
+        if self.mode == Mode::Ended && index + 1 == self.settings.items.len() && left <= TOLERANCE_MS {
+            return;
+        }
         if self.mode != Mode::Playing {
             self.log(format!("the schedule picks up {} at {}", self.title_of(&want), crate::tools::clock(offset_ms)));
             self.play_now(&want, offset_ms, true);

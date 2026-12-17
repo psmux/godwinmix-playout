@@ -65,7 +65,14 @@ pub fn tracks(moov: &[u8]) -> Res<Tracks> {
         return Err(e);
     }
     let end = [&video, &audio].iter().filter_map(|c| c.as_ref().map(|c| c.track.end_ns())).max();
-    let duration = movie_duration.filter(|d| *d > 0).or(end);
+    // A file with pictures plays until its last picture: the output ends an
+    // item there and drops any sound after it. The movie's own length is the
+    // longer of its tracks, often the sound, which would put a schedule out
+    // by that much on every item. A sound file plays for the movie's length.
+    let duration = match &video {
+        Some(v) => Some(v.track.shown_until_ns()).filter(|d| *d > 0).or(movie_duration),
+        None => movie_duration.filter(|d| *d > 0).or(end),
+    };
     Ok((video, audio, duration))
 }
 

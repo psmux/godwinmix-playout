@@ -37,6 +37,16 @@ impl Track {
     pub fn end_ns(&self) -> u64 {
         self.samples.iter().map(|s| self.pts_ns(s)).max().unwrap_or(0)
     }
+
+    /// When the last sample stops showing: its time plus one sample's
+    /// length, taken from the last two samples.
+    pub fn shown_until_ns(&self) -> u64 {
+        let step = match self.samples.as_slice() {
+            [.., a, b] => self.dts_ns(b).saturating_sub(self.dts_ns(a)),
+            _ => 0,
+        };
+        self.end_ns() + step
+    }
 }
 
 /// Read a track, or `Ok(None)` for one this plugin has no use for (text,
