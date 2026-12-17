@@ -1,6 +1,6 @@
 [package]
 name = "playout-launch"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.88"
 description = "Finds GStreamer for the playout engine on macOS and Linux and starts it"

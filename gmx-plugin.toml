@@ -1,6 +1,6 @@
 [plugin]
 name = "playout"
-version = "1.1.0"
+version = "1.2.0"
 api = 1
 description = "A playlist as one source: video, sound and picture files played back to back with no black frame, no gap in the sound and no jump in time between them, in any mix of sizes, frame rates and codecs. Loop the list or one item, shuffle, cue, skip, seek, in and out points, hold on a last frame, and a panel to run it all from. Native Rust, with the platform's own video decoders and no FFmpeg."
 license = "Apache-2.0"

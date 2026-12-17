@@ -1,6 +1,6 @@
 [package]
 name = "godwinmix-playout"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 rust-version = "1.88"
 description = "A playlist source for GodwinMix: many files played back to back as one source, with no gap between them"

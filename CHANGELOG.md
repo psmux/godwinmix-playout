@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+* Each item's end time can be changed. Click the end time or the length on a row, press E on the selected row, or use Plays for in the item editor. An end earlier than the natural end cuts the item there and the next item starts; a later end plays the file again from its in point until that time, for short loops and promos. A length can be typed instead of an end time.
+* Rows with their own end say trimmed or extended, and Reset gives the natural end back. Mistakes show under the row in plain words: an end has to be after the item's start and an item plays for at least a second. Times are in the computer's local time and an end past midnight is on the next day.
+* Every item after an edited one moves. The list keeps the play length, not a clock time, so it is saved with the playlist, survives a restart, and stays with an item that is moved. A list without a schedule plays each item for its set length too.
+* The output cuts an item on the frame its end time falls on, with no black frame or frozen picture, and opens the next pass of an extended item ahead of time so it follows with no gap. A new end time counts at once for the item on air. Only the file being played is decoded, as before.
+* A scheduled item picked up after a restart or a jump is now on the clock's frame; it was one frame ahead.
+
 ## 1.1.0
 
 * An optional schedule for the list. Set the start time of the first item, once on a date, daily or on chosen weekdays. Each item starts when the one before ends, from its length, in and out points or picture time, so every file in the list gets a start and an end and the list plays through on the clock with no one at the desk.
