@@ -14,9 +14,9 @@ fn main() {
     godwinmix_playout::gst_runtime::locate();
     let path = std::env::args().nth(1).expect("a file to play");
     let secs: f64 = std::env::args().nth(2).and_then(|s| s.parse().ok()).unwrap_or(3.0);
-    let item = Item { id: "x".into(), path, title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false };
+    let item = Item { id: "x".into(), path, title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false, play_ms: 0 };
     let canvas = Canvas::new(1280, 720, 30);
-    let mut p = ItemPlayer::open(&item, &Settings::default(), canvas, 0, false);
+    let mut p = ItemPlayer::open(&item, &Settings::default(), canvas, 0, 0, false);
     let start = Instant::now();
     let (mut frames, mut first) = (0, None);
     let mut sound = vec![0f32; 3200];

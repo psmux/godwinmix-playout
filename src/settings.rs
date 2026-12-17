@@ -31,6 +31,12 @@ pub struct Item {
     /// Stop on this item's last frame and wait for play or next.
     #[serde(default)]
     pub hold: bool,
+    /// How long this item plays, from its in point, when an operator set its
+    /// end time. Zero or absent: its natural length. Shorter than the file
+    /// cuts it there; longer plays the file again from its in point until
+    /// the time is up. A picture stays up this long.
+    #[serde(default)]
+    pub play_ms: u64,
 }
 
 pub use crate::choices::{AtEnd, Fit, Repeat, SoundPicture};
@@ -103,7 +109,9 @@ impl Settings {
 
     /// How long a picture stays up, for this item.
     pub fn still_ns(&self, item: &Item) -> u64 {
-        if item.still_ms > 0 {
+        if item.play_ms > 0 {
+            item.play_ms * 1_000_000
+        } else if item.still_ms > 0 {
             item.still_ms * 1_000_000
         } else {
             (self.still_seconds * 1e9) as u64

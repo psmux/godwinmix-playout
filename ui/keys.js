@@ -10,6 +10,7 @@ export const SHORTCUTS = [
   ["Up, Down", "Move the selection"],
   ["Enter", "Play the selected item"],
   ["C", "Cue the selected item next"],
+  ["E", "Change the selected item's end time or play length"],
   ["Delete", "Remove the selected item"],
   ["Alt+Up, Alt+Down", "Move the selected item"],
   ["L", "Cycle loop: all, one, off"],
@@ -44,6 +45,7 @@ export function bindKeys(root, ctl) {
     else if (k === "ArrowDown") { done(); ctl.list.moveSelection(1); }
     else if (k === "ArrowUp") { done(); ctl.list.moveSelection(-1); }
     else if (k === "Enter" && sel) { done(); m.act("play_item", { id: sel }); }
+    else if (k === "e" && sel) { done(); ctl.list.ctl.endEdit(sel); }
     else if (k === "c" && sel) { done(); m.act("cue", { id: st && st.cued === sel ? "" : sel }); }
     else if ((k === "Delete" || k === "Backspace") && sel) { done(); ctl.remove(sel); }
     else if (k === "l" && st) { done(); m.setOption("loop", loopNext(st.loop)); }

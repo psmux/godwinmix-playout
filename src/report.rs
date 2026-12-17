@@ -6,32 +6,7 @@ use crate::settings::{Item, Settings};
 use crate::state::{Mode, Snapshot};
 use serde_json::{json, Value};
 
-/// How long `item` plays for, once its file has been looked at.
-pub fn item_ms(item: &Item, settings: &Settings, catalog: &Catalog) -> Option<u64> {
-    length(item, settings, &catalog.probe(&item.path)?)
-}
-
-/// Each item's length for the schedule, in list order: `None` while its
-/// file has not been looked at, zero for one that will not play.
-pub fn schedule_lengths(settings: &Settings, catalog: &Catalog) -> Vec<Option<u64>> {
-    settings.items.iter().map(|i| catalog.probe(&i.path).map(|p| length(i, settings, &p).unwrap_or(0))).collect()
-}
-
-fn length(item: &Item, settings: &Settings, probe: &crate::media::probe::Probe) -> Option<u64> {
-    if probe.error.is_some() {
-        return None;
-    }
-    if probe.kind == "picture" {
-        return Some(settings.still_ns(item) / 1_000_000);
-    }
-    let end = match (probe.duration_ms, item.out_ms) {
-        (Some(d), 0) => d,
-        (Some(d), o) => d.min(o),
-        (None, 0) => return None,
-        (None, o) => o,
-    };
-    Some(end.saturating_sub(item.in_ms))
-}
+pub use crate::lengths::{item_ms, natural_ms, schedule_lengths};
 
 /// `items_since` is the `items_version` of an earlier answer. When nothing in
 /// the list has changed since, `items` is left out and `items_unchanged` is
@@ -103,6 +78,8 @@ fn item(i: &Item, settings: &Settings, snap: &Snapshot, catalog: &Catalog) -> Va
         "out_ms": i.out_ms,
         "still_ms": i.still_ms,
         "hold": i.hold,
+        "play_ms": i.play_ms,
+        "natural_ms": natural_ms(i, settings, catalog),
         "error": error,
         "probed": probe.is_some(),
         "playing": snap.current.as_deref() == Some(i.id.as_str()) && snap.mode != Mode::Idle,

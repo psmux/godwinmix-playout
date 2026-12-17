@@ -4,6 +4,7 @@
 import { h, fmt } from "./util.js";
 import { icon, kindIcon } from "./icons.js";
 import { cached, picKey } from "./thumbs.js";
+import { marker } from "./endtime.js";
 
 export function itemLength(it) {
   if (it.length_ms != null) return it.length_ms;
@@ -27,9 +28,13 @@ export class Row {
     this.meta = h("div.po-rmeta");
     this.err = h("div.po-rerr", { hidden: true });
     this.sStart = h("span.po-rstart");
-    this.sEnd = h("span.po-rend");
+    // The end time and the length open the end editor: click, or E on the row.
+    const endEdit = (e) => { e.stopPropagation(); ctl.endEdit && ctl.endEdit(it.id); };
+    this.sEnd = h("span.po-rend.po-endbtn", { role: "button", tabindex: "0", title: "Change the end time", onclick: endEdit,
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); endEdit(e); } } });
+    this.mark = h("span.po-mark", { hidden: true, onclick: endEdit });
     this.sched = h("div.po-rsched.num", { hidden: true }, [this.sStart, this.sEnd]);
-    this.len = h("span.po-len.num");
+    this.len = h("span.po-len.num.po-endbtn", { title: "Change how long this item plays (E)", onclick: endEdit });
     this.prog = h("div.po-rprog");
     const id = it.id;
     this.el = h("li.po-row", { "data-id": id, role: "option", id: `po-row-${id}` }, [
@@ -79,14 +84,20 @@ export class Row {
     this.item = it;
     this.num.textContent = String(index + 1);
     const len = itemLength(it);
-    const sig = JSON.stringify([it.title, it.kind, it.codec, it.width, it.height, len, it.error, it.in_ms, it.out_ms, it.still_ms, it.hold, it.probed]);
+    const sig = JSON.stringify([it.title, it.kind, it.codec, it.width, it.height, len, it.error, it.in_ms, it.out_ms, it.still_ms, it.hold, it.probed, it.play_ms, it.natural_ms]);
     if (sig === this.sig) return;
     this.sig = sig;
     this.title.textContent = it.title || it.path;
     this.title.title = it.path;
     this.len.textContent = len != null ? fmt(len) : it.probed === false ? "..." : "--:--";
-    const bits = [it.codec, it.width ? `${it.width}x${it.height}` : null, it.in_ms || it.out_ms ? "trimmed" : null, it.hold ? "holds" : null].filter(Boolean);
+    const bits = [it.codec, it.width ? `${it.width}x${it.height}` : null, it.in_ms || it.out_ms ? "in and out set" : null, it.hold ? "holds" : null].filter(Boolean);
     this.meta.textContent = bits.join(" · ");
+    const mk = marker(it);
+    this.mark.hidden = !mk;
+    this.mark.textContent = mk ? mk.word : "";
+    this.mark.title = mk ? mk.tip : "";
+    this.mark.className = `po-mark ${mk ? mk.cls : ""}`;
+    this.meta.append(this.mark);
     this.th.lastChild.replaceChildren(kindIcon(it.kind));
     this.el.classList.toggle("bad", !!it.error);
     this.err.hidden = true;
@@ -101,6 +112,7 @@ export class Row {
   /** The schedule's start and end clock times, or nothing when unscheduled. */
   setTimes(t) {
     const on = !!(t && t.start);
+    this.t = on ? t : null;
     this.sched.hidden = !on;
     this.sStart.textContent = on ? t.start : "";
     this.sEnd.textContent = on ? ` to ${t.end}` : "";

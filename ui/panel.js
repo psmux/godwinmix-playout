@@ -103,6 +103,7 @@ class PlayoutPanel extends HTMLElement {
       play: (i) => model.act("play_item", { id: i }),
       cue: (i) => model.act("cue", { id: model.st && model.st.cued === i ? "" : i }),
       edit: (i) => import("./editor.js").then((m) => m.openEditor(model, i)),
+      endEdit: (i) => import("./endedit.js").then((m) => m.openEndEdit(model, this.list.rows.get(i), i)),
       remove: (i) => this.remove(i),
     });
     this.listHost.replaceChildren(this.list.el);

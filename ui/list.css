@@ -71,3 +71,14 @@
 .po-days { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .po-days label { display: inline-flex; gap: 4px; align-items: center; text-transform: capitalize; }
 @container po (max-width: 300px) { .po-rend { display: none; } .po-sched { min-width: 0; padding: 0 6px; } }
+
+/* A custom end: the end time and length open the editor, a small word marks it. */
+.po-endbtn { cursor: pointer; border-radius: 3px; }
+.po-endbtn:hover, .po-endbtn:focus-visible { text-decoration: underline dotted; outline: none; color: var(--po-accent); }
+.po-mark { margin-left: 6px; padding: 0 5px; border-radius: 8px; font-size: 10px; cursor: pointer; border: 1px solid currentColor; }
+.po-mark.trimmed { color: var(--warn, #eea62a); }
+.po-mark.extended, .po-mark.custom { color: var(--po-accent); }
+.po-endform { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 6px 0 2px; cursor: default; }
+.po-endf { display: flex; flex-direction: column; gap: 2px; }
+.po-endf input { width: 9ch; font-variant-numeric: tabular-nums; }
+.po-endform .po-formerr, .po-endnote { flex-basis: 100%; white-space: normal; }

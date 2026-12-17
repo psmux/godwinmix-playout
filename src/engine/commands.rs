@@ -83,6 +83,8 @@ impl Engine {
             if let Some(item) = self.settings.items.iter().find(|i| i.id == c.player.id) {
                 c.player.hold = item.hold;
                 c.player.still_ns = self.settings.still_ns(item);
+                // A new end time counts at once, so the item on air ends on it.
+                c.player.set_play(item.play_ms);
             }
         }
         self.drop_stale_next();

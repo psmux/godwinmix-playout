@@ -41,6 +41,8 @@ pub struct Current {
 pub struct Prepared {
     pub player: ItemPlayer,
     pub wraps: bool,
+    /// Another pass of the item on air, extended past its file's end.
+    pub again: bool,
 }
 
 pub struct Engine {

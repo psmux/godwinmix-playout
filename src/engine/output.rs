@@ -27,7 +27,8 @@ impl Engine {
             Mode::Ended if self.settings.at_end == AtEnd::Black => return self.black.clone(),
             Mode::Playing => {
                 let t = self.item_ns();
-                if self.current.as_mut().is_some_and(|c| c.player.media() != Some(Media::Sound) && c.player.ended(t)) {
+                // Any item, sound only too, stops where its play length runs out.
+                if self.current.as_mut().is_some_and(|c| c.player.past_cut(t) || (c.player.media() != Some(Media::Sound) && c.player.ended(t))) {
                     self.finish_current();
                 }
             }
@@ -99,12 +100,12 @@ impl Engine {
     }
 
     pub(super) fn publish(&mut self) {
-        let position = self.item_ns().saturating_sub(self.current.as_ref().map_or(0, |c| c.player.in_ns));
+        let position = self.current.as_ref().map_or(0, |c| c.player.played_ns(self.item_ns()));
         let mut s = self.snapshot.lock().unwrap_or_else(|e| e.into_inner());
         s.mode = self.mode;
         s.current = self.current.as_ref().map(|c| c.player.id.clone());
         s.position_ms = position / 1_000_000;
-        s.length_ms = self.current.as_ref().and_then(|c| c.player.length_ns()).map(|n| n / 1_000_000);
+        s.length_ms = self.current.as_ref().and_then(|c| c.player.play_ns.or_else(|| c.player.length_ns())).map(|n| n / 1_000_000);
         s.decoder = self.current.as_ref().and_then(|c| c.player.status().decoder);
         // What plays next, whether or not it has been opened yet: the item is
         // opened five seconds before its turn, and the panel wants to say

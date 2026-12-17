@@ -11,6 +11,7 @@ pub mod choices;
 pub mod engine;
 pub mod gst_runtime;
 pub mod item;
+pub mod lengths;
 pub mod media;
 pub mod queue;
 pub mod report;

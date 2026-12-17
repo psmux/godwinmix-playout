@@ -77,7 +77,7 @@ impl Engine {
     pub(super) fn late_by(&self, index: usize, offset_ms: u64) -> Option<i64> {
         let c = self.current.as_ref()?;
         let at = self.settings.items.iter().position(|i| i.id == c.player.id)?;
-        let into = self.item_ns().saturating_sub(c.player.in_ns) / 1_000_000;
+        let into = c.player.played_ns(self.item_ns()) / 1_000_000;
         let start = |i: usize| self.sched.lens[..i].iter().map(|l| l.unwrap_or(0)).sum::<u64>() as i64;
         let mut late = start(index) + offset_ms as i64 - (start(at) + into as i64);
         let total = self.sched.total as i64;

@@ -37,7 +37,7 @@ fn loop_and_fit_read_their_words() {
 #[test]
 fn a_still_takes_its_own_time_or_the_lists() {
     let s = Settings::from_params(&json!({"still_seconds": 4})).unwrap();
-    let mut item = Item { id: "a".into(), path: "a.png".into(), title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false };
+    let mut item = Item { id: "a".into(), path: "a.png".into(), title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false, play_ms: 0 };
     assert_eq!(s.still_ns(&item), 4_000_000_000);
     item.still_ms = 1500;
     assert_eq!(s.still_ns(&item), 1_500_000_000);

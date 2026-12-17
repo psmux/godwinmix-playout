@@ -3,7 +3,7 @@ use crate::settings::Item;
 
 fn items(ids: &[&str]) -> Vec<Item> {
     ids.iter()
-        .map(|id| Item { id: id.to_string(), path: format!("{id}.mp4"), title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false })
+        .map(|id| Item { id: id.to_string(), path: format!("{id}.mp4"), title: String::new(), in_ms: 0, out_ms: 0, still_ms: 0, hold: false, play_ms: 0 })
         .collect()
 }
 

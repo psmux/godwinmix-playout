@@ -12,7 +12,7 @@ impl Engine {
             self.warn(format!("there is no item '{id}' in this playlist"));
             return;
         };
-        if ms == 0 && self.next.as_ref().is_some_and(|n| n.player.id == id) {
+        if ms == 0 && self.next.as_ref().is_some_and(|n| n.player.id == id && !n.again) {
             // Already open and drawing: take it as it is, which is instant.
             self.pending = self.next.take().map(|n| Prepared { wraps: wraps || n.wraps, ..n });
             if matches!(self.mode, Mode::Idle | Mode::Ended | Mode::Holding | Mode::Waiting) {
@@ -20,12 +20,26 @@ impl Engine {
             }
             return;
         }
-        let start = item.in_ms * 1_000_000 + ms * 1_000_000;
-        let player = ItemPlayer::open(&item, &self.settings, self.canvas, start, self.software_only);
-        self.pending = Some(Prepared { player, wraps });
+        let before = self.pass_before(&item, ms);
+        let start = item.in_ms * 1_000_000 + (ms - before) * 1_000_000;
+        let player = ItemPlayer::open(&item, &self.settings, self.canvas, start, before * 1_000_000, self.software_only);
+        self.pending = Some(Prepared { player, wraps, again: false });
         if matches!(self.mode, Mode::Idle | Mode::Ended | Mode::Holding | Mode::Waiting) {
             self.mode = Mode::Playing;
         }
+    }
+
+    /// `ms` into an item extended past its file's end can be on a later pass
+    /// of the file: the play time before that pass.
+    fn pass_before(&self, item: &crate::settings::Item, ms: u64) -> u64 {
+        let pass = match (item.play_ms > 0, self.catalog.as_ref()) {
+            (true, Some(c)) => crate::report::natural_ms(item, &self.settings, c).unwrap_or(0),
+            _ => 0,
+        };
+        if pass == 0 || ms < pass {
+            return 0;
+        }
+        ms / pass * pass
     }
 
     pub(super) fn current_id(&self) -> Option<String> {
@@ -47,8 +61,8 @@ impl Engine {
         if self.next.as_ref().is_some_and(|n| n.player.id == item.id && n.player.start_ns == item.in_ms * 1_000_000) {
             return;
         }
-        let player = crate::item::ItemPlayer::open(&item, &self.settings, self.canvas, item.in_ms * 1_000_000, self.software_only);
-        self.next = Some(super::Prepared { player, wraps: true });
+        let player = crate::item::ItemPlayer::open(&item, &self.settings, self.canvas, item.in_ms * 1_000_000, 0, self.software_only);
+        self.next = Some(super::Prepared { player, wraps: true, again: false });
     }
 
     pub(super) fn start_scheduled(&mut self) {
