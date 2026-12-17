@@ -7,6 +7,8 @@
 * Every item after an edited one moves. The list keeps the play length, not a clock time, so it is saved with the playlist, survives a restart, and stays with an item that is moved. A list without a schedule plays each item for its set length too.
 * The output cuts an item on the frame its end time falls on, with no black frame or frozen picture, and opens the next pass of an extended item ahead of time so it follows with no gap. A new end time counts at once for the item on air. Only the file being played is decoded, as before.
 * A scheduled item picked up after a restart or a jump is now on the clock's frame; it was one frame ahead.
+* A video file's length is now counted to its last picture. It was the longest track, often the sound, and the output ends an item on its last picture, so in files whose sound runs on past the picture every later item started early by the difference (2.2 s in the test files).
+* A scheduled list that played out a moment before the clock's end no longer opens its last item again for a second or two.
 
 ## 1.1.0
 
