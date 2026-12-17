@@ -11,6 +11,7 @@
 mod commands;
 mod setup;
 mod output;
+mod passes;
 mod play;
 mod sched;
 mod sched_pic;

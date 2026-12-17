@@ -71,16 +71,8 @@ impl Engine {
         }
     }
 
-    fn become_current(&mut self, mut p: Prepared) {
-        let on_air = self.current.as_ref().filter(|c| c.player.id == p.player.id);
-        if let (true, Some(c)) = (p.again, on_air) {
-            // The next pass of an extended item: count what really played, so
-            // the item ends on its time however long each pass ran.
-            p.player.set_before(c.player.played_ns(self.item_ns()));
-            self.current = Some(super::Current { player: p.player, ticks: 0 });
-            self.failures_in_row = 0;
-            return;
-        }
+    fn become_current(&mut self, p: Prepared) {
+        let Some(p) = self.take_pass(p) else { return };
         self.queue.advance(&p.player.id, p.wraps);
         let queued_ms = p.player.audio().frames() as u64 * 1000 / 48_000;
         let left = self.current.as_ref().map(|c| (c.ticks, c.player.audio().frames(), c.player.status().video_done));
@@ -124,10 +116,7 @@ impl Engine {
     }
 
     fn prepare(&mut self) {
-        let pass = self.current.as_ref().and_then(|c| Some((c.player.id.clone(), c.player.again()?)));
-        if let Some((item, before)) = pass.and_then(|(id, b)| Some((self.settings.items.iter().find(|i| i.id == id)?.clone(), b))) {
-            let player = ItemPlayer::open(&item, &self.settings, self.canvas, item.in_ms * 1_000_000, before, self.software_only);
-            self.next = Some(Prepared { player, wraps: false, again: true });
+        if self.prepare_pass() {
             return;
         }
         let current = self.current_id();
@@ -142,11 +131,7 @@ impl Engine {
     pub(super) fn drop_stale_next(&mut self) {
         let Some(n) = self.next.as_ref() else { return };
         if n.again {
-            let same = self.current.as_ref().is_some_and(|c| c.player.id == n.player.id && c.player.again().is_some());
-            if !same || !self.settings.items.contains(&n.player.item) {
-                self.next = None;
-            }
-            return;
+            return self.drop_stale_pass();
         }
         let current = self.current_id();
         let wanted = self.queue.after(current.as_deref(), self.settings.repeat).map(|n| n.id);
