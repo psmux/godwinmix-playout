@@ -97,8 +97,11 @@ impl Engine {
         let fps = self.canvas.fps.max(1) as i64;
         let Some(c) = self.current.as_mut().filter(|c| c.player.id == id) else { return };
         let behind = (now - asked).clamp(0, 10_000);
-        c.ticks += (behind * fps / 1000) as u64;
-        c.player.audio().skip((behind * 48) as usize);
+        // The ticks it has played since it took over already count: add only
+        // what is missing, or every pick up lands a frame ahead of the clock.
+        let missing = ((behind * fps / 1000) as u64).saturating_sub(c.ticks);
+        c.ticks += missing;
+        c.player.audio().skip((missing * 48_000 / fps as u64) as usize);
     }
 
     pub(super) fn unschedule(&mut self) {
