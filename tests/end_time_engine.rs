@@ -73,7 +73,10 @@ fn runs(lumas: &[u8]) -> Vec<(u8, usize)> {
     out
 }
 
-fn play(items: serde_json::Value, ticks: usize) -> (Vec<(u8, usize)>, Vec<(Option<String>, u64)>) {
+/// The item on air and its position, after every tick.
+type Seen = Vec<(Option<String>, u64)>;
+
+fn play(items: serde_json::Value, ticks: usize) -> (Vec<(u8, usize)>, Seen) {
     let settings = Settings::from_params(&json!({"items": items, "loop": "off", "at_end": "black"})).unwrap();
     let catalog = Catalog::new((64, 36));
     catalog.watch(settings.items.iter().map(|i| i.path.as_str()));
