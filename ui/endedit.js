@@ -20,7 +20,7 @@ export function openEndEdit(model, row, id) {
   const err = h("div.po-formerr.sm", { role: "alert", hidden: true });
   let from = t ? "end" : "length";
   const result = () => (from === "end" ? lengthFromEnd(t.start_ms, end.value, t.start) : lengthFromText(dur.value));
-  const close = () => { form.remove(); row.endForm = null; row.el.focus({ preventScroll: true }); };
+  const close = () => { form.remove(); row.endForm = null; row.el.classList.remove("editing-end"); row.el.focus({ preventScroll: true }); };
   const show = (text) => { err.textContent = text; err.hidden = !text; };
   const apply = () => {
     const r = result();
@@ -60,6 +60,8 @@ export function openEndEdit(model, row, id) {
     else if (e.key === "Escape") { e.preventDefault(); close(); }
   });
   row.endForm = form;
+  // The row's hover buttons sit over the right of the row: hide them while editing.
+  row.el.classList.add("editing-end");
   row.el.querySelector(".po-rtext").append(form);
   const first = t ? end : dur;
   first.focus();

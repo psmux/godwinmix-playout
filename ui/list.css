@@ -80,5 +80,7 @@
 .po-mark.extended, .po-mark.custom { color: var(--po-accent); }
 .po-endform { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; margin: 6px 0 2px; cursor: default; }
 .po-endf { display: flex; flex-direction: column; gap: 2px; }
-.po-endf input { width: 9ch; font-variant-numeric: tabular-nums; }
+.po-endf input { width: 12ch; box-sizing: content-box; font-variant-numeric: tabular-nums; }
 .po-endform .po-formerr, .po-endnote { flex-basis: 100%; white-space: normal; }
+.po-row.editing-end .po-acts { display: none; }
+.po-row.editing-end .po-len { visibility: visible; }

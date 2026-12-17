@@ -46,6 +46,7 @@ export class Row {
       h("div.po-acts", {}, [
         button("play", "Play now (Enter)", () => ctl.play(id)),
         button("cue", "Cue next (C)", () => ctl.cue(id)),
+        button("clock", "End time and play length (E)", () => ctl.endEdit && ctl.endEdit(id)),
         button("edit", "Edit", () => ctl.edit(id)),
         button("trash", "Remove (Delete)", () => ctl.remove(id)),
       ]),
